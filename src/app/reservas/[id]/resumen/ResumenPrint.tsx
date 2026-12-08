@@ -50,8 +50,8 @@ export default function ResumenPrint({ r }: { r: Reserva }) {
   const cobradoParcialARS = (r.monto_yo ?? 0) + (r.monto_socio ?? 0);
 
   const saldoPendienteARS = r.saldo_pendiente ?? 0;
-  const saldoPendienteUSD = saldoPendienteARS > 0 && r.cotizacion && r.cotizacion > 0
-    ? saldoPendienteARS / r.cotizacion
+  const saldoPendienteUSD = saldoPendienteARS > 0 && r.monto_usd != null
+    ? (cobradoParcialARS > 0 ? r.monto_usd / 2 : r.monto_usd)
     : null;
 
   const saldoARS = (r.saldo_yo ?? 0) + (r.saldo_socio ?? 0);
