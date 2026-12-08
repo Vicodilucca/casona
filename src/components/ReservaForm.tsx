@@ -435,7 +435,19 @@ export default function ReservaForm({ initial, onClose }: Props) {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="label">Recibí yo</label>
-              <MontoInput value={form.monto_yo} onChange={(v) => set('monto_yo', v)} placeholder="0" />
+              <MontoInput
+                value={form.monto_yo}
+                onChange={(v) => {
+                  // Luis recibe en la misma proporción societaria (35 por cada 65 míos); se puede corregir a mano.
+                  const yo = parseFloat(v) || 0;
+                  setForm((f) => ({
+                    ...f,
+                    monto_yo: v,
+                    monto_socio: yo > 0 ? String(Math.round(yo * SOCIOS.socio.porcentaje / SOCIOS.yo.porcentaje)) : '',
+                  }));
+                }}
+                placeholder="0"
+              />
             </div>
             <div>
               <label className="label">Recibió Luis</label>
