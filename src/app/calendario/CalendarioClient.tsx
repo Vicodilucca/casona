@@ -5,7 +5,9 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 import type { Reserva } from '@/lib/types';
 import { formatDate, formatARS } from '@/lib/utils';
-import { FERIADOS } from '@/lib/feriados';
+import { getFeriadosDelAnio } from '@/lib/feriados';
+
+const DIAS_SEMANA = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
 
 const DIAS  = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
 const DIAS_FULL = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
@@ -75,13 +77,14 @@ function VisMes({
   onPrev: () => void; onNext: () => void;
 }) {
   const weeks = buildWeeks(year, month);
+  const feriados = getFeriadosDelAnio(year);
 
   const monthStart = `${year}-${String(month + 1).padStart(2, '0')}-01`;
   const monthEnd   = `${year}-${String(month + 1).padStart(2, '0')}-${String(new Date(year, month + 1, 0).getDate()).padStart(2, '0')}`;
   const mesReservas = reservas
     .filter((r) => r.fecha_inicio <= monthEnd && r.fecha_fin >= monthStart)
     .sort((a, b) => a.fecha_inicio.localeCompare(b.fecha_inicio));
-  const mesFeriados = Object.entries(FERIADOS)
+  const mesFeriados = Object.entries(feriados)
     .filter(([fecha]) => fecha >= monthStart && fecha <= monthEnd)
     .sort(([a], [b]) => a.localeCompare(b));
 
@@ -114,15 +117,16 @@ function VisMes({
                     const ds = toStr(day);
                     const inMonth = day.getMonth() === month;
                     const isToday = ds === todayStr;
+                    const nombreFeriado = inMonth ? feriados[ds] : undefined;
                     return (
-                      <div key={ds} className="h-8 flex flex-col items-center justify-center" title={inMonth && FERIADOS[ds] ? FERIADOS[ds] : undefined}>
+                      <div key={ds} className="h-8 flex flex-col items-center justify-center" title={nombreFeriado}>
                         <span className={`w-7 h-7 flex items-center justify-center rounded-full text-xs font-medium
-                          ${isToday ? 'bg-blue-600 text-white' :
-                            inMonth && FERIADOS[ds] ? 'text-red-600 font-bold' :
+                          ${isToday ? `bg-blue-600 text-white ${nombreFeriado ? 'ring-2 ring-red-400' : ''}` :
+                            nombreFeriado ? 'text-red-600 font-bold' :
                             inMonth ? 'text-slate-800' : 'text-slate-300'}`}>
                           {day.getDate()}
                         </span>
-                        {inMonth && FERIADOS[ds] && !isToday && (
+                        {nombreFeriado && !isToday && (
                           <span className="w-1 h-1 rounded-full bg-red-400 -mt-0.5" />
                         )}
                       </div>
@@ -161,6 +165,26 @@ function VisMes({
           })}
         </div>
       </div>
+
+      {mesFeriados.length > 0 && (
+        <div className="card p-4">
+          <h3 className="font-semibold text-slate-700 text-sm mb-3">Feriados de {MESES[month]}</h3>
+          <div className="space-y-1.5">
+            {mesFeriados.map(([fecha, nombre]) => {
+              const [, , dd] = fecha.split('-');
+              const dow = DIAS_SEMANA[new Date(`${fecha}T12:00:00Z`).getUTCDay()];
+              return (
+                <div key={fecha} className="flex items-center gap-3 text-sm">
+                  <span className="px-2 h-7 flex items-center justify-center rounded-full bg-red-50 text-red-600 font-bold text-xs shrink-0">
+                    {dow} {parseInt(dd)}
+                  </span>
+                  <span className="text-slate-700">{nombre}</span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {mesReservas.length > 0 ? (
         <div className="card p-5">
@@ -206,25 +230,6 @@ function VisMes({
           No hay reservas en {MESES[month]} {year}
         </p>
       )}
-
-      {mesFeriados.length > 0 && (
-        <div className="card p-4">
-          <h3 className="font-semibold text-slate-700 text-sm mb-3">Feriados de {MESES[month]}</h3>
-          <div className="space-y-1.5">
-            {mesFeriados.map(([fecha, nombre]) => {
-              const [, , dd] = fecha.split('-');
-              return (
-                <div key={fecha} className="flex items-center gap-3 text-sm">
-                  <span className="w-7 h-7 flex items-center justify-center rounded-full bg-red-50 text-red-600 font-bold text-xs shrink-0">
-                    {parseInt(dd)}
-                  </span>
-                  <span className="text-slate-700">{nombre}</span>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
     </>
   );
 }
@@ -232,10 +237,10 @@ function VisMes({
 // ── Mini-mes para vista anual ─────────────────────────────────────────────────
 
 function MiniMes({
-  year, month, reservas, todayStr,
+  year, month, reservas, todayStr, feriados,
   onSelect,
 }: {
-  year: number; month: number; reservas: Reserva[]; todayStr: string;
+  year: number; month: number; reservas: Reserva[]; todayStr: string; feriados: Record<string, string>;
   onSelect: () => void;
 }) {
   const weeks = buildWeeks(year, month);
@@ -257,17 +262,17 @@ function MiniMes({
           const isToday = ds === todayStr;
           const r       = inMonth ? reservaEnDia(ds, reservas) : null;
           const st      = r ? getEstilo(r) : null;
-          const esFeriado = inMonth && !!FERIADOS[ds];
+          const nombreFeriado = inMonth ? feriados[ds] : undefined;
 
           return (
-            <div key={ds} className="flex items-center justify-center" style={{ height: 16 }}>
+            <div key={ds} className="flex items-center justify-center" style={{ height: 16 }} title={nombreFeriado}>
               <span className={`
                 w-4 h-4 flex items-center justify-center rounded-full text-[8px] font-medium leading-none
                 ${!inMonth   ? 'text-transparent' : ''}
                 ${isToday    ? 'ring-1 ring-blue-500 text-blue-600 font-bold' : ''}
-                ${st && !isToday ? `${st.mini} text-white` : ''}
-                ${inMonth && !st && !isToday && esFeriado ? 'text-red-500' : ''}
-                ${inMonth && !st && !isToday && !esFeriado ? 'text-slate-600' : ''}
+                ${st && !isToday ? `${st.mini} text-white ${nombreFeriado ? 'ring-1 ring-red-500' : ''}` : ''}
+                ${inMonth && !st && !isToday && nombreFeriado ? 'text-red-600 font-bold' : ''}
+                ${inMonth && !st && !isToday && !nombreFeriado ? 'text-slate-600' : ''}
               `}>
                 {inMonth ? day.getDate() : ''}
               </span>
@@ -290,6 +295,9 @@ function VisAnio({
   onPrev: () => void; onNext: () => void;
   onSelectMonth: (m: number) => void;
 }) {
+  const feriados = getFeriadosDelAnio(year);
+  const anioFeriados = Object.entries(feriados).sort(([a], [b]) => a.localeCompare(b));
+
   return (
     <>
       <div className="flex items-center justify-between">
@@ -310,6 +318,7 @@ function VisAnio({
             month={m}
             reservas={reservas}
             todayStr={todayStr}
+            feriados={feriados}
             onSelect={() => onSelectMonth(m)}
           />
         ))}
@@ -318,6 +327,26 @@ function VisAnio({
       <p className="text-xs text-slate-400 text-center">
         Tocá un mes para ver el detalle
       </p>
+
+      {anioFeriados.length > 0 && (
+        <div className="card p-4">
+          <h3 className="font-semibold text-slate-700 text-sm mb-3">Feriados nacionales {year}</h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2">
+            {anioFeriados.map(([fecha, nombre]) => {
+              const [, mm, dd] = fecha.split('-');
+              const dow = DIAS_SEMANA[new Date(`${fecha}T12:00:00Z`).getUTCDay()];
+              return (
+                <div key={fecha} className="flex items-center gap-2.5 text-xs">
+                  <span className="px-2 py-1 rounded-full bg-red-50 text-red-600 font-bold shrink-0">
+                    {dow} {parseInt(dd)} {MESES_CORTO[parseInt(mm) - 1]}
+                  </span>
+                  <span className="text-slate-700">{nombre}</span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
     </>
   );
 }

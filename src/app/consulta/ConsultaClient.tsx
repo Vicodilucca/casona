@@ -3,7 +3,7 @@
 import { useState, useCallback } from 'react';
 import { ChevronLeft, ChevronRight, CheckCircle2 } from 'lucide-react';
 import { enviarConsulta } from '@/actions/consultas';
-import { FERIADOS } from '@/lib/feriados';
+import { getFeriadosDelAnio } from '@/lib/feriados';
 
 // ── Date helpers ──────────────────────────────────────────────────────────────
 
@@ -75,6 +75,7 @@ function Calendar({
 }) {
   const todayStr = toStr(new Date());
   const weeks = buildWeeks(year, month);
+  const feriados = getFeriadosDelAnio(year);
 
   function isBlocked(ds: string): boolean {
     return bloqueados.some((b) => ds >= b.inicio && ds <= b.fin);
@@ -98,7 +99,7 @@ function Calendar({
   }
 
   function isFeriado(ds: string): boolean {
-    return !!FERIADOS[ds];
+    return !!feriados[ds];
   }
 
   function getDayClass(ds: string): string {
@@ -176,7 +177,7 @@ function Calendar({
                 <div
                   key={ds}
                   className="relative flex flex-col items-center"
-                  title={feriado ? FERIADOS[ds] : undefined}
+                  title={feriado ? feriados[ds] : undefined}
                 >
                   <div
                     className={`w-8 h-8 flex items-center justify-center text-sm transition-colors ${getDayClass(ds)}`}
