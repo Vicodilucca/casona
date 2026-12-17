@@ -1,5 +1,6 @@
 'use server';
 
+import { revalidatePath } from 'next/cache';
 import { createConsulta, updateConsultaEstado } from '@/lib/db';
 import { requireAuth } from '@/lib/auth-guard';
 import { logAudit } from '@/lib/audit';
@@ -32,7 +33,7 @@ export async function enviarConsulta(data: Omit<Consulta, 'id' | 'created_at'>) 
 
   const notas = data.notas ? String(data.notas).trim().slice(0, 1000) || null : null;
 
-  return await createConsulta({
+  const created = await createConsulta({
     nombre,
     adultos,
     ninos,
@@ -42,6 +43,9 @@ export async function enviarConsulta(data: Omit<Consulta, 'id' | 'created_at'>) 
     notas,
     estado: 'pendiente', // siempre pendiente en un alta pública, sin importar lo que mande el cliente
   });
+  revalidatePath('/consultas');
+  revalidatePath('/', 'layout');
+  return created;
 }
 
 export async function marcarConsultaEstado(id: number, estado: Consulta['estado']) {
